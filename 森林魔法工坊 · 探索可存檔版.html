@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>森林魔法工坊 · 探索可存檔版</title>
+  <meta name="claude:search" content="森林魔法工坊是一款休閒的網頁放置經營遊戲。玩家在窗台擺放點心引來森林生物、在魔法鍋裡自由摸索配方、接任務並與風旅小飛鼠交換物品。深色森林風介面，進度自動存在瀏覽器裡。類似小型的魔法煉金放置遊戲。" />
+  <style>
+    :root {
+      --bg: #171c17;
+      --panel: #212821;
+      --panel-2: #293229;
+      --ink: #eef2ec;
+      --muted: #a4b2a2;
+      --line: #3a473a;
+      --accent: #7ec489;
+      --accent-2: #e6be6a;
+      --mana: #78b7e8;
+      --danger: #e07a7a;
+      --paper: #f5eedc;
+      --paper-ink: #2c2419;
+      --paper-line: #d4c4a1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #222c21 0%, var(--bg) 65%);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.9rem;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #354135;
+      border-color: var(--accent);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: #2f5236;
+      border-color: var(--accent);
+      color: #dff7e3;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #3a6643;
+    }
+
+    button.gold {
+      background: #4e4020;
+      border-color: var(--accent-2);
+      color: #fff0c2;
+      font-weight: 600;
+    }
+
+    button.warn {
+      background: #4d2929;
+      border-color: var(--danger);
+      color: #ffd6d6;
+    }
+
+    button.selected-chip {
+      background: #2f5236;
+      border-color: var(--accent);
+      color: #e8faeb;
+      box-shadow: 0 0 0 1px rgba(126, 196, 137, 0.45);
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(20, 25, 20, 0.94);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong.coins {
+      color: var(--accent-2);
+    }
+
+    .stat-pill strong.mana {
+      color: var(--mana);
+    }
+
+    .sub-timer {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .save-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .save-controls button {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .hub-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hub-card.active {
+      border-color: var(--accent);
+      background: #273427;
+      box-shadow: 0 0 0 1px rgba(126, 196, 137, 0.35);
+    }
+
+    .hub-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hub-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(126, 196, 137, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(126, 196, 137, 0.35);
+    }
+
+    .badge.gold {
+      background: rgba(230, 190, 106, 0.16);
+      color: var(--accent-2);
+      border-color: rgba(230, 190, 106, 0.35);
+    }
+
+    .badge.warn {
+      background: rgba(224, 122, 122, 0.16);
+      color: var(--danger);
+      border-color: rgba(224, 122, 122, 0.35);
+    }
+
+    .workspace-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      min-height: 440px;
+    }
+
+    .panel-head {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .card h3, .card h4 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+      font-size: 0.88rem;
+    }
+
+    .item-row:last-child {
+      border-bottom: none;
+    }
+
+    .slot-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .slot-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px dashed var(--line);
+      font-size: 0.86rem;
+    }
+
+    .slot-chip.filled {
+      border-style: solid;
+      border-color: var(--accent);
+      color: #e6f9e9;
+    }
+
+    .result-banner {
+      background: #1a241b;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .result-banner.fail {
+      border-color: var(--danger);
+      background: #291b1b;
+      color: #ffd9d9;
+    }
+
+    .book-spread {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      background: var(--paper);
+      color: var(--paper-ink);
+      border: 2px solid #8c734b;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: inset 0 0 24px rgba(120, 92, 48, 0.16);
+    }
+
+    @media (max-width: 720px) {
+      .book-spread {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .book-page {
+      background: rgba(255, 252, 244, 0.72);
+      border: 1px solid var(--paper-line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .book-page h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--paper-line);
+      padding-bottom: 4px;
+      color: #4a3519;
+    }
+
+    .book-entry {
+      padding: 6px 0;
+      border-bottom: 1px dotted var(--paper-line);
+      font-size: 0.85rem;
+    }
+
+    .book-entry:last-child {
+      border-bottom: none;
+    }
+
+    .book-entry.blank {
+      color: #9b886b;
+      font-style: italic;
+    }
+
+    .book-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    aside.sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .side-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      color: var(--accent-2);
+    }
+
+    .log-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .log-entry {
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+      padding: 7px 9px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .log-time {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+
+    textarea.io-box {
+      width: 100%;
+      min-height: 90px;
+      background: #141814;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #223525;
+      color: #e6f9e9;
+      border: 1px solid var(--accent);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+    :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .hub-card { min-height: 92px; min-width: 0; }
+  .hub-meta { line-height: 1.45; }
+  .panel-head { flex-wrap: wrap; gap: 8px; }
+  .item-row button, .panel-head button, .book-nav button { white-space: nowrap; flex-shrink: 0; }
+  @media (max-width: 520px) {
+    .hub-title { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>森林魔法工坊</h1>
+      <span>探索可存檔版 · 自動存檔</span>
+    </div>
+
+    <div class="status-strip">
+      <div class="stat-pill">
+        <span>金幣</span>
+        <strong class="coins" id="ui-coins">0</strong>
+      </div>
+      <div class="stat-pill">
+        <span>魔力</span>
+        <strong class="mana" id="ui-mana">10 / 10</strong>
+        <span class="sub-timer" id="ui-mana-timer"></span>
+      </div>
+    </div>
+
+    <div class="save-controls">
+      <button onclick="showCover()">封面</button>
+      <button onclick="toggleGuide(true)">手札</button>
+      <button onclick="manualSave()">立即存檔</button>
+      <button class="warn" onclick="resetSave()">重置存檔</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <main>
+      <!-- 7 個核心互動區 -->
+      <nav class="hub-grid" aria-label="工坊七大互動區">
+        <button class="hub-card active" data-zone="window" onclick="selectZone('window')">
+          <div class="hub-title"><span>1. 星星窗台</span><span class="badge" id="badge-window">空置</span></div>
+          <div class="hub-meta" id="meta-window">擺放物品等待訪客</div>
+        </button>
+
+        <button class="hub-card" data-zone="book" onclick="selectZone('book')">
+          <div class="hub-title"><span>2. 魔法書</span><span class="badge">書頁圖鑑</span></div>
+          <div class="hub-meta">翻閱已收集的圖鑑</div>
+        </button>
+
+        <button class="hub-card" data-zone="planter" onclick="selectZone('planter')">
+          <div class="hub-title"><span>3. 奇妙盆栽</span><span class="badge" id="badge-planter">可採收</span></div>
+          <div class="hub-meta" id="meta-planter">採收森林花草與素材</div>
+        </button>
+
+        <button class="hub-card" data-zone="basket" onclick="selectZone('basket')">
+          <div class="hub-title"><span>4. 魔法採集籃</span><span class="badge" id="badge-basket">可採集</span></div>
+          <div class="hub-meta" id="meta-basket">外出採集森林素材</div>
+        </button>
+
+        <button class="hub-card" data-zone="cauldron" onclick="selectZone('cauldron')">
+          <div class="hub-title"><span>5. 魔法鍋</span><span class="badge" id="badge-cauldron">魔力 10/10</span></div>
+          <div class="hub-meta" id="meta-cauldron">投入材料製作</div>
+        </button>
+
+        <button class="hub-card" data-zone="scroll" onclick="selectZone('scroll')">
+          <div class="hub-title"><span>6. 任務卷軸</span><span class="badge gold" id="badge-scroll">3 任務</span></div>
+          <div class="hub-meta" id="meta-scroll">查看委託</div>
+        </button>
+
+        <button class="hub-card" data-zone="chest" onclick="selectZone('chest')">
+          <div class="hub-title"><span>7. 寶箱</span><span class="badge" id="badge-chest">0 種</span></div>
+          <div class="hub-meta">整理物品與補充魔力</div>
+        </button>
+        <button class="hub-card" data-zone="squirrel" id="hub-squirrel" style="display: none;" onclick="selectZone('squirrel')">
+          <div class="hub-title"><span>8. 飛鼠來訪</span><span class="badge gold">限時</span></div>
+          <div class="hub-meta">風旅小飛鼠帶來了行囊</div>
+        </button>
+      </nav>
+
+      <!-- 當前互動區主畫面 -->
+      <section class="workspace-panel" id="zone-panel"></section>
+    </main>
+
+    <aside class="sidebar">
+      <div class="side-box">
+        <h3>工坊夥伴</h3>
+        <div id="helper-summary" style="font-size: 0.85rem; color: var(--muted);"></div>
+      </div>
+
+      <div class="side-box">
+        <h3>工坊事件日誌</h3>
+        <div class="log-list" id="event-log"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div id="cover" style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: radial-gradient(circle at 50% 30%, #2f4a3a, #14211a);">
+    <div style="max-width: 520px; width: 100%; text-align: center; background: #f4ead2; color: #3b2d17; border: 3px solid #7a6a4d; border-radius: 20px; padding: 28px 22px; box-shadow: 0 10px 40px rgba(0,0,0,.45);">
+      <div style="font-size: 0.8rem; color: #6b5a3a;">森林深處的慢節奏工坊 · 瀏覽器自動存檔</div>
+      <h1 style="margin: 8px 0 10px; font-size: 1.9rem;">森林魔法工坊</h1>
+      <p style="font-size: 0.9rem; line-height: 1.7; margin: 0 0 18px;">在窗台擺上點心等待森林訪客，把手邊的材料投進魔法鍋摸索配方，遇見小精靈與稀有的星貂，還有偶爾路過、愛以物易物的風旅小飛鼠。</p>
+      <div style="display: flex; gap: 8px; margin-bottom: 18px;">
+        <div style="flex: 1; background: #e8dbb8; border-radius: 12px; padding: 10px 4px;"><div style="font-size: 0.72rem;">圖鑑物品</div><strong id="cover-items">0</strong></div>
+        <div style="flex: 1; background: #e8dbb8; border-radius: 12px; padding: 10px 4px;"><div style="font-size: 0.72rem;">發現配方</div><strong id="cover-recipes">0</strong></div>
+        <div style="flex: 1; background: #e8dbb8; border-radius: 12px; padding: 10px 4px;"><div style="font-size: 0.72rem;">森林訪客</div><strong id="cover-creatures">0</strong></div>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <button class="primary" onclick="enterWorkshop()" style="padding: 10px 22px;">走進魔法工坊</button>
+        <button onclick="toggleGuide(true)" style="padding: 10px 18px;">閱讀工坊手札</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="guide-modal" style="position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6);">
+    <div style="max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; background: #f4ead2; color: #3b2d17; border: 3px solid #7a6a4d; border-radius: 18px; padding: 22px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h2 style="margin: 0;">工坊手札</h2>
+        <button onclick="toggleGuide(false)">關閉</button>
+      </div>
+      <div style="font-size: 0.9rem; line-height: 1.75;">
+        <p><strong>星星窗台</strong>：擺上點心或造物，過一會兒也許會有森林訪客循著氣息前來；沒有人來時，可以收回寶箱，再放一次或改放別的。訪客離開時會帶走擺設。</p>
+        <p><strong>採集籃與奇妙盆栽</strong>：休息一陣子後可以再次採集，籃子帶回林間素材，盆栽長出花草，偶爾會有稀有的花。</p>
+        <p><strong>魔法鍋</strong>：把手邊的材料投進去，看看會變出什麼。配方要自己摸索，失敗也會消耗魔力；結果與線索都會記在魔法書裡。</p>
+        <p><strong>魔力</strong>：會隨時間慢慢回復，也能用金幣一次補充。魔力用完時仍可以擺窗台、品嚐點心，只是不能合成。</p>
+        <p><strong>點心</strong>：每種點心都有一份小祝福，品嚐前先留意一下它的味道。</p>
+        <p><strong>任務卷軸</strong>：接下委託賺取報酬，偶爾會有閃閃發亮的金幣委託。</p>
+        <p><strong>森林夥伴</strong>：和某位訪客的情誼夠深時，牠會不請自來，在工坊裡待上一段時間，幫你製作。</p>
+        <p><strong>風旅小飛鼠</strong>：偶爾路過，或被窗台上的點心引來，行囊裡的東西只停留一會兒，想要就趕快換。</p>
+        <p><strong>魔法書</strong>：記錄圖鑑、配方、失敗的嘗試和生物的喜好。</p>
+        <p style="margin-bottom: 0;"><strong>存檔</strong>：遊戲會自動存在這個瀏覽器裡，也可以隨時按「立即存檔」。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 常數與資料設定
+    // =========================================================================
+    const PARTNER_STAY_MS = 5 * 60 * 1000;        // 工坊夥伴停留 5 分鐘
+    const SQUIRREL_STAY_MS = 5 * 60 * 1000;       // 風旅小飛鼠停留 5 分鐘
+    const SAVE_KEY = "forest_magic_workshop_exploration_v1";
+    const MAX_MANA = 10;
+    const MAX_MANA_OVERFLOW = 20;                 // 金幣補充可讓魔力溢出到 20（顯示 20/10）
+    const MANA_REGEN_MS = 5 * 60 * 1000;          // 未滿時每 5 分鐘自動回復 1 點
+    const WINDOW_ATTRACT_MIN_MS = 1 * 60 * 1000;  // 擺上物品後至少等待 1 分鐘
+    const WINDOW_ATTRACT_MAX_MS = 5 * 60 * 1000;  // 最長可等待至 3~5 分鐘（此處設 5 分鐘上限）
+    const WINDOW_STAY_MS = 3 * 60 * 1000;         // 魔法生物出現後停留 3 分鐘
+    const QUEST_TARGET_COUNT = 3;                 // 任務卷軸一次 3 個
+    const QUEST_REFILL_MIN_MS = 3 * 60 * 1000;    // 有空缺時每 3~10 分鐘補滿
+    const QUEST_REFILL_MAX_MS = 10 * 60 * 1000;
+    const QUEST_REROLL_CD_MS = 10 * 60 * 1000;    // 更新／放棄按鈕 10 分鐘冷卻
+
+    const RARITY_MAX_AFFINITY = {
+      1: 20, // 1 星上限 20 點 -> 70% 為 14 點
+      2: 30, // 2 星上限 30 點 -> 70% 為 21 點
+      3: 50  // 3 星上限 50 點 -> 70% 為 35 點
+    };
+
+    // 初期 3 種基礎材料
+    const STARTER_MATERIALS = ["forest_dew", "moon_leaf", "star_berry", "pine_cone", "glow_mushroom", "bell_flower", "sun_petal", "dream_lily", "amber_sap", "silver_moss"];
+    // 採集籃出「素材」、盆栽出「花草」，數字為出現權重（夢境百合為稀有）
+    const BASKET_POOL = [["forest_dew", 4], ["pine_cone", 4], ["glow_mushroom", 3], ["amber_sap", 2], ["silver_moss", 2]];
+    const PLANTER_POOL = [["moon_leaf", 4], ["star_berry", 4], ["bell_flower", 3], ["sun_petal", 3], ["dream_lily", 1]];
+
+    const ITEMS = {
+      // 初期 3 種材料
+      forest_dew: {
+        id: "forest_dew",
+        name: "森林露珠",
+        cat: "material",
+        desc: "帶著水氣與清涼氣息的森林露珠。"
+      },
+      moon_leaf: {
+        id: "moon_leaf",
+        name: "月光草葉",
+        cat: "material",
+        desc: "散發草木與安撫氣息的銀邊草葉。"
+      },
+      star_berry: {
+        id: "star_berry",
+        name: "星塵果實",
+        cat: "material",
+        desc: "帶著甜香與微弱星光的森林果實。"
+      },
+
+      amber_sap: { id: "amber_sap", name: "琥珀樹汁", cat: "material", desc: "從老樹幹緩緩滲出、閃著金光的黏稠樹汁。" },
+      silver_moss: { id: "silver_moss", name: "銀絲苔蘚", cat: "material", desc: "月光下會泛出銀色細絲的柔軟苔蘚。" },
+      pine_cone: { id: "pine_cone", name: "松果", cat: "material", desc: "帶著樹脂香氣的森林松果。" },
+      glow_mushroom: { id: "glow_mushroom", name: "微光蘑菇", cat: "material", desc: "在樹蔭下發出淡淡光芒的小蘑菇。" },
+      bell_flower: { id: "bell_flower", name: "風鈴花", cat: "material", desc: "輕輕搖動就會發出清脆聲響的藍色小花。" },
+      sun_petal: { id: "sun_petal", name: "暖陽花瓣", cat: "material", desc: "曬飽陽光、摸起來暖暖的金色花瓣。" },
+      dream_lily: { id: "dream_lily", name: "夢境百合", cat: "material", desc: "只在安靜時開花的稀有百合，據說會帶來好夢。" },
+
+      // 可探索合成成品
+      star_jelly: {
+        id: "star_jelly",
+        name: "星塵果凍",
+        cat: "food",
+        manaRestore: 3,
+        placeable: true,
+        desc: "香甜彈潤的森林點心，品嚐後會得到一份小祝福，也能放上窗台。"
+      },
+      moon_cake: {
+        id: "moon_cake",
+        name: "月光甜餅",
+        cat: "food",
+        manaRestore: 3,
+        placeable: true,
+        desc: "帶著淡淡草葉清香的烤餅，散發溫暖氣息。"
+      },
+      clear_potion: {
+        id: "clear_potion",
+        name: "清露藥水",
+        cat: "crafted",
+        placeable: true,
+        desc: "澄澈純淨的基礎魔藥，常被森林委託人需要。"
+      },
+      tranquil_essence: {
+        id: "tranquil_essence",
+        name: "寧靜精粹",
+        cat: "crafted",
+        placeable: true,
+        desc: "柔和安穩的草藥瓶裝物，似乎能吸引害羞的訪客。"
+      },
+      glimmer_lantern: {
+        id: "glimmer_lantern",
+        name: "微光星燈",
+        cat: "crafted",
+        placeable: true,
+        desc: "散發柔和星光的小燈飾，放在窗台特別顯眼。"
+      },
+      star_charm: {
+        id: "star_charm",
+        name: "星露掛飾",
+        cat: "crafted",
+        placeable: true,
+        desc: "清脆微光的小吊飾，充滿工坊手作感。"
+      },
+      amber_candy: { id: "amber_candy", name: "琥珀糖", cat: "food", manaRestore: 3, placeable: true, desc: "透亮如寶石的糖果，咬下去有樹汁的甜香。" },
+      scent: { id: "scent", name: "星光香氛瓶", cat: "crafted", placeable: true, desc: "散發靜謐草木與星光香氣的小瓶子。" },
+      moss_cushion: { id: "moss_cushion", name: "苔蘚軟墊", cat: "crafted", placeable: true, desc: "軟綿綿的小墊子，坐上去像躺在森林裡。" },
+      aurora_bottle: { id: "aurora_bottle", name: "極光瓶", cat: "crafted", placeable: true, desc: "瓶裡有小小的極光緩緩舞動。" },
+      pine_tea: { id: "pine_tea", name: "松果茶", cat: "food", manaRestore: 2, placeable: true, desc: "暖暖的樹脂香茶，喝下後會得到一份小祝福。" },
+      mushroom_stew: { id: "mushroom_stew", name: "蘑菇燉湯", cat: "food", manaRestore: 3, placeable: true, desc: "冒著熱氣的森林濃湯。" },
+      sun_tart: { id: "sun_tart", name: "暖陽果塔", cat: "food", manaRestore: 4, placeable: true, desc: "酥脆的小果塔，吃下去全身暖洋洋。" },
+      bell_chime: { id: "bell_chime", name: "風鈴飾", cat: "crafted", placeable: true, desc: "掛在窗邊會自己輕輕作響的小風鈴。" },
+      forest_wreath: { id: "forest_wreath", name: "森林花環", cat: "crafted", placeable: true, desc: "用松果與花瓣編成的花環。" },
+      starlight_potion: { id: "starlight_potion", name: "星光藥劑", cat: "crafted", placeable: true, desc: "瓶中有星星緩緩流動的藥水。" },
+      rainbow_candle: { id: "rainbow_candle", name: "彩虹蠟燭", cat: "crafted", placeable: true, desc: "火光會慢慢變換顏色的蠟燭。" },
+      dream_elixir: { id: "dream_elixir", name: "夢境秘藥", cat: "crafted", placeable: true, desc: "極為珍貴的秘藥，只有稀有的花才做得出來。" },
+      burnt_failure: {
+        id: "burnt_failure",
+        name: "焦黑的失敗品",
+        cat: "misc",
+        placeable: true,
+        desc: "鍋底冒出黑煙後的神秘殘留物，目前用途不明，或許未來會有特別的用處。"
+      }
+    };
+
+    // 2 份材料投入魔法鍋的合成配方（未命中則產出焦黑的失敗品）
+    const RECIPES = [
+      { mats: ["star_berry", "forest_dew"], output: "star_jelly" },
+      { mats: ["star_berry", "moon_leaf"], output: "moon_cake" },
+      { mats: ["forest_dew", "forest_dew"], output: "clear_potion" },
+      { mats: ["forest_dew", "moon_leaf"], output: "tranquil_essence" },
+      { mats: ["star_berry", "star_berry"], output: "glimmer_lantern" },
+      { mats: ["moon_leaf", "moon_leaf"], output: "star_charm" },
+      { mats: ["pine_cone", "forest_dew"], output: "pine_tea" },
+      { mats: ["glow_mushroom", "pine_cone"], output: "mushroom_stew" },
+      { mats: ["bell_flower", "forest_dew"], output: "bell_chime" },
+      { mats: ["sun_petal", "star_berry"], output: "sun_tart" },
+      { mats: ["forest_dew", "moon_leaf", "star_berry"], output: "starlight_potion" },
+      { mats: ["pine_cone", "sun_petal", "moon_leaf"], output: "forest_wreath" },
+      { mats: ["glow_mushroom", "bell_flower", "star_berry"], output: "rainbow_candle" },
+      { mats: ["dream_lily", "moon_leaf", "forest_dew"], output: "dream_elixir" },
+      { mats: ["amber_sap", "star_berry"], output: "amber_candy" },
+      { mats: ["bell_flower", "moon_leaf"], output: "scent" },
+      { mats: ["silver_moss", "pine_cone", "moon_leaf"], output: "moss_cushion" },
+      { mats: ["silver_moss", "amber_sap", "glow_mushroom"], output: "aurora_bottle" }
+    ];
+
+    Object.defineProperty(ITEMS, "coin", { value: { id: "coin", name: "金幣", cat: "misc", desc: "閃亮亮的金幣。" }, enumerable: false });
+
+    const CREATURES = [
+      {
+        id: "leaf_sprite",
+        name: "葉子精靈",
+        rarity: 1,
+        likes: ["moon_cake", "star_jelly", "tranquil_essence", "sun_tart", "forest_wreath"],
+        giftPool: ["star_jelly", "moon_cake", "forest_dew", "moon_leaf"],
+        bio: "頭頂嫩葉的小精靈，喜歡溫暖點心與安撫氣息。"
+      },
+      {
+        id: "dew_wisp",
+        name: "晨露光靈",
+        rarity: 2,
+        likes: ["clear_potion", "star_charm", "tranquil_essence", "bell_chime", "starlight_potion"],
+        giftPool: ["star_jelly", "forest_dew", "star_berry"],
+        bio: "由露水與微光凝成的靈體，偏好澄澈魔藥與清脆飾品。"
+      },
+      {
+        id: "star_owl",
+        name: "星羽貓頭鷹",
+        rarity: 3,
+        likes: ["glimmer_lantern", "star_jelly", "star_charm", "rainbow_candle", "dream_elixir", "scent"],
+        giftPool: ["moon_cake", "star_berry", "moon_leaf"],
+        bio: "披著星夜羽毛的旅者，只在星光與甜香相伴時現身。"
+      },
+      {
+        id: "pine_hedgehog", name: "松果刺蝟", rarity: 1,
+        likes: ["pine_tea", "mushroom_stew", "forest_wreath"],
+        giftPool: ["pine_cone", "forest_dew", "pine_tea"],
+        bio: "圓滾滾、背著小松果的刺蝟，最愛木頭與泥土的香氣。"
+      },
+      {
+        id: "ash_soot", name: "灰燼小煤球", rarity: 1,
+        likes: ["burnt_failure", "rainbow_candle", "sun_tart"],
+        giftPool: ["amber_sap", "forest_dew", "pine_cone"],
+        bio: "全身毛茸茸、眼睛亮晶晶的小傢伙。別人嫌棄的焦黑失敗品，在牠眼裡是無上美味！"
+      },
+      {
+        id: "wind_deer", name: "風鈴鹿", rarity: 2,
+        likes: ["bell_chime", "sun_tart", "forest_wreath", "scent"],
+        giftPool: ["bell_flower", "sun_petal", "star_berry"],
+        bio: "角上掛著小水珠的森林小鹿，喜歡清脆的聲響與花香。"
+      },
+      {
+        id: "glow_cap", name: "微光蕈靈", rarity: 2,
+        likes: ["mushroom_stew", "clear_potion", "glimmer_lantern"],
+        giftPool: ["glow_mushroom", "silver_moss", "forest_dew"],
+        bio: "戴著發光蘑菇帽的小精靈，喜歡潮濕與微光的氣息。"
+      },
+      {
+        id: "dream_unicorn", name: "夢境獨角獸", rarity: 3,
+        likes: ["dream_elixir", "starlight_potion", "rainbow_candle"],
+        giftPool: ["dream_lily", "star_berry", "silver_moss"],
+        bio: "只在最安靜的夜裡現身的神秘生物。"
+      },
+      {
+        id: "gold_marten", name: "金冠星貂", rarity: 3,
+        likes: ["coin", "dream_elixir"],
+        giftPool: ["dream_lily", "star_berry", "amber_sap"],
+        bio: "頭頂戴著金色星芒的小貂，對閃亮的金幣與夢境秘藥情有獨鍾。"
+      }
+    ];
+
+    const QUEST_ITEM_POOL = [
+      "star_jelly", "moon_cake", "clear_potion", "tranquil_essence", "glimmer_lantern", "star_charm",
+      "pine_tea", "mushroom_stew", "bell_chime", "sun_tart", "forest_wreath", "starlight_potion", "amber_candy", "scent"
+    ];
+
+    // =========================================================================
+    // 2. 工具與狀態管理
+    // =========================================================================
+    function randomBetween(minMs, maxMs) {
+      return minMs + Math.random() * (maxMs - minMs);
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function pickWeighted(list) {
+      let r = Math.random() * list.reduce((t, x) => t + x[1], 0);
+      for (const [id, w] of list) { r -= w; if (r < 0) return id; }
+      return list[0][0];
+    }
+
+    // 依稀有度決定出現機率；3 星只會被牠喜歡的物品吸引
+    function pickVisitor(itemId) {
+      const liked = CREATURES.filter(c => Array.isArray(c.likes) && c.likes.includes(itemId));
+      const pool = liked.length ? liked : CREATURES.filter(c => c.rarity < 3);
+      const id = pickWeighted(pool.map(c => [c.id, ({ 1: 6, 2: 3, 3: 1 })[c.rarity] || 1]));
+      return CREATURES.find(c => c.id === id);
+    }
+
+    function heartText(c) {
+      const a = state.affinity[c.id] || 0;
+      const n = Math.min(5, Math.ceil((a / getMaxAffinity(c)) * 5));
+      return "♥".repeat(n) + "♡".repeat(5 - n);
+    }
+
+    const FOOD_BLESSINGS = { star_jelly: "double", moon_cake: "save", pine_tea: "free", mushroom_stew: "clue", sun_tart: "visitor", amber_candy: "save" };
+    const BLESS_TEXT = {
+      double: "下一次合成必定產出 2 個",
+      save: "下一次合成會省下一份材料",
+      free: "接下來 3 次合成都不消耗魔力",
+      visitor: "下一次放上窗台必定引來訪客"
+    };
+
+    function getActivePartner(now) {
+      const p = state.partner;
+      return p && p.id && now < p.until ? (CREATURES.find(c => c.id === p.id) || null) : null;
+    }
+    function endPartner(now) {
+      state.partner = { id: null, until: 0 };
+      state.nextPartnerCheckAt = now + randomBetween(2 * 60 * 1000, 6 * 60 * 1000);
+    }
+
+    function spawnSquirrel(reason, silent) {
+      const pool = Object.values(ITEMS)
+        .filter(i => i.id !== "dream_lily" && i.id !== "burnt_failure" && ["material", "food", "crafted"].includes(i.cat))
+        .map(i => i.id);
+      const picks = pool.sort(() => Math.random() - 0.5).slice(0, 4);
+      const offers = picks.map((itemId, i) => ({ uid: "sq" + Date.now() + "_" + i, itemId, special: false }));
+      if (Math.random() < 0.15) {
+        const k = Math.floor(Math.random() * offers.length);
+        offers[k] = { uid: offers[k].uid, itemId: Math.random() < 0.3 ? "coin" : "dream_lily", special: true };
+      }
+      state.squirrel = { active: true, until: Date.now() + SQUIRREL_STAY_MS, offers, reason };
+      if (!silent) {
+        addLog(`風旅小飛鼠（${reason}）來訪了，行囊裡帶著幾樣東西！`);
+        showToast("風旅小飛鼠來訪了！選單多出「飛鼠來訪」");
+      }
+    }
+
+    function tradeSquirrel(uid, payId) {
+      syncTimers(Date.now(), true);
+      const i = state.squirrel.offers.findIndex(o => o.uid === uid);
+      if (i < 0) return;
+      const o = state.squirrel.offers[i];
+      const need = o.special ? 2 : 1;
+      if (!ITEMS[payId] || payId === "dream_lily" || payId === o.itemId || (state.inventory[payId] || 0) < need) {
+        showToast("物品不合適或數量不足");
+        return;
+      }
+      consumeItem(payId, need);
+      if (o.itemId === "coin") {
+        state.coins += 1;
+        if (!state.discoveredItems.includes("coin")) state.discoveredItems.push("coin");
+      } else {
+        addItem(o.itemId, 1);
+      }
+      state.squirrel.offers.splice(i, 1);
+      const msg = `用「${ITEMS[payId].name}${need > 1 ? " ×" + need : ""}」換得「${ITEMS[o.itemId].name}」！`;
+      saveToStorage(true);
+      addLog(msg);
+      showToast(msg);
+      renderAll();
+    }
+
+    function recipeKey(ids) { return ids.slice().sort().join("+"); }
+    function findRecipe(ids) { const k = recipeKey(ids); return RECIPES.find(r => recipeKey(r.mats) === k); }
+
+    // 3 格失敗時：若有配方「3 份中對了 2 份」，鍋子會閃一下微光
+    function failHint(ids) {
+      if (ids.length < 3) return "只冒出一陣黑煙。";
+      const close = RECIPES.some(r => {
+        if (r.mats.length !== ids.length) return false;
+        const pool = r.mats.slice();
+        let m = 0;
+        ids.forEach(x => { const i = pool.indexOf(x); if (i >= 0) { pool.splice(i, 1); m++; } });
+        return m === ids.length - 1;
+      });
+      return close ? "鍋裡閃了一下微光，似乎只差一點點。" : "只冒出一陣黑煙。";
+    }
+
+    // 好感度達標的生物互動時，可能悄悄透露某個未發現配方的一份材料
+    function revealRecipeClue(creature) {
+      const unknown = RECIPES.filter(r => !state.knownRecipes.includes(r.output));
+      if (unknown.length === 0) return "";
+      const r = pickRandom(unknown);
+      const got = state.recipeHints[r.output] || [];
+      const left = r.mats.filter(m => !got.includes(m));
+      if (left.length <= 1) return "";
+      const m = pickRandom(left);
+      state.recipeHints[r.output] = got.concat(m);
+      return `，並悄悄透露：「${ITEMS[r.output].name}」好像需要「${ITEMS[m].name}」`;
+    }
+
+    function createDefaultState() {
+      const now = Date.now();
+      const BASIC_MATS = ["forest_dew", "moon_leaf", "star_berry", "pine_cone", "glow_mushroom", "bell_flower", "sun_petal"];
+      const picked = BASIC_MATS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      return {
+        coins: 0,
+        mana: MAX_MANA,
+        lastManaTickAt: now,
+
+        basketCooldownUntil: 0,
+        planterCooldownUntil: 0,
+
+        window: {
+          placedItemId: null,
+          attractCheckAt: 0,
+          pendingVisitorId: null,
+          visitorId: null,
+          stayUntil: 0,
+          interacted: false,
+          noVisitorMsg: ""
+        },
+
+        // 唯有被窗台吸引來訪過的魔法生物才算「已遇見／工坊夥伴」
+        metCreatures: [],
+        affinity: {
+          leaf_sprite: 0,
+          dew_wisp: 0,
+          star_owl: 0
+        },
+
+        // 魔法書已收集圖鑑紀錄（初始給 3 種基礎材料方便翻閱起點，其餘收集後才顯示）
+        discoveredItems: picked.slice(),
+
+        // 任務卷軸：一次 3 個，20% 金幣任務、80% 食物任務
+        quests: [
+          ...makeQuestSet()
+        ],
+        nextQuestRefillAt: now + randomBetween(QUEST_REFILL_MIN_MS, QUEST_REFILL_MAX_MS),
+        questRerollCooldownUntil: 0,
+
+        // 初期給 3 種材料各 2 份方便探索
+        inventory: Object.fromEntries(picked.map(id => [id, 2])),
+
+        cauldronSelection: [],
+        lastCauldronResult: null,
+        knownRecipes: [],
+        recipeHints: {},
+        triedFails: [],
+        partner: { id: null, until: 0 },
+        nextPartnerCheckAt: 0,
+        blessing: null,
+        blessingUses: 0,
+        squirrel: { active: false, until: 0, offers: [], reason: "" },
+        nextSquirrelAt: 0,
+        likesFound: {},
+
+        bookPageIndex: 0,
+        logs: []
+      };
+    }
+
+    let questUidSeq = 1;
+    function makeQuestSet() {
+      const a = [];
+      for (let i = 0; i < QUEST_TARGET_COUNT; i++) a.push(makeQuest(a));
+      return a;
+    }
+
+    function makeQuest(existing = []) {
+      questUidSeq += 1;
+      const freeItems = QUEST_ITEM_POOL.filter(i => !existing.some(q => q.reqItem === i));
+      const reqItem = pickRandom(freeItems.length ? freeItems : QUEST_ITEM_POOL);
+      // 場上最多 1 個金幣任務；沒有金幣任務時每次抽籤 10% 機率刷出
+      const hasCoin = existing.some(q => q.rewardType === "coin");
+      const isCoinQuest = !hasCoin && Math.random() < 0.10;
+      if (isCoinQuest) {
+        return {
+          uid: "q_" + Date.now() + "_" + questUidSeq + "_" + Math.floor(Math.random() * 999),
+          title: "森林旅人委託",
+          reqItem,
+          reqCount: 1,
+          rewardType: "coin",
+          rewardCoins: 1
+        };
+      } else {
+        if (Math.random() < 0.5) {
+          return {
+            uid: "q_" + Date.now() + "_" + questUidSeq + "_" + Math.floor(Math.random() * 999),
+            title: "森林採集委託",
+            reqItem,
+            reqCount: 1,
+            rewardType: "material",
+            rewardMatId: pickRandom(STARTER_MATERIALS),
+            rewardCount: 2
+          };
+        }
+        const rewardFood = pickRandom(["star_jelly", "moon_cake", "pine_tea", "mushroom_stew", "sun_tart", "amber_candy"]);
+        return {
+          uid: "q_" + Date.now() + "_" + questUidSeq + "_" + Math.floor(Math.random() * 999),
+          title: "工坊茶點交換",
+          reqItem,
+          reqCount: 1,
+          rewardType: "food",
+          rewardFoodId: rewardFood
+        };
+      }
+    }
+
+    let state = createDefaultState();
+    let activeZone = "window";
+
+    function updateCover() {
+      const total = Object.keys(ITEMS).length + 1;
+      const seen = Object.keys(ITEMS).concat("coin").filter(id => state.discoveredItems.includes(id) || (id === "coin" && state.coins > 0)).length;
+      document.getElementById("cover-items").textContent = `${seen} / ${total}`;
+      document.getElementById("cover-recipes").textContent = `${state.knownRecipes.length} / ${RECIPES.length}`;
+      document.getElementById("cover-creatures").textContent = `${state.metCreatures.length} / ${CREATURES.length}`;
+    }
+    function showCover() { updateCover(); document.getElementById("cover").style.display = "flex"; }
+    function enterWorkshop() { document.getElementById("cover").style.display = "none"; }
+    function toggleGuide(open) { document.getElementById("guide-modal").style.display = open ? "flex" : "none"; }
+    (function () {
+      const zp = document.getElementById("zone-panel");
+      const desc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+      let last = "";
+      Object.defineProperty(zp, "innerHTML", {
+        get() { return desc.get.call(zp); },
+        set(v) { if (v !== last) { last = v; desc.set.call(zp, v); } }
+      });
+    })();
+
+    function addLog(text) {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      state.logs.unshift({ time: `${hh}:${mm}:${ss}`, text });
+      if (state.logs.length > 60) state.logs.length = 60;
+      renderLogs();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function formatDuration(ms) {
+      const sec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function markItemDiscovered(itemId) {
+      if (!ITEMS[itemId]) return;
+      if (!Array.isArray(state.discoveredItems)) state.discoveredItems = [];
+      if (!state.discoveredItems.includes(itemId)) {
+        state.discoveredItems.push(itemId);
+      }
+    }
+
+    function addItem(itemId, qty = 1) {
+      if (!ITEMS[itemId] || qty <= 0) return;
+      state.inventory[itemId] = (state.inventory[itemId] || 0) + qty;
+      markItemDiscovered(itemId);
+    }
+
+    function consumeItem(itemId, qty = 1) {
+      const cur = state.inventory[itemId] || 0;
+      if (cur < qty) return false;
+      state.inventory[itemId] = cur - qty;
+      if (state.inventory[itemId] <= 0) delete state.inventory[itemId];
+      return true;
+    }
+
+    function getMaxAffinity(creature) {
+      return RARITY_MAX_AFFINITY[creature.rarity] || 20;
+    }
+
+    function getHelperThreshold(creature) {
+      return Math.ceil(getMaxAffinity(creature) * 0.7);
+    }
+
+    function isHelperEligible(creature) {
+      return (state.affinity[creature.id] || 0) >= getHelperThreshold(creature);
+    }
+
+    // =========================================================================
+    // 3. 時間推進與存檔管理
+    // =========================================================================
+    function syncTimers(now = Date.now(), silent = false) {
+      let changed = false;
+
+      // 魔力自動回復：未滿 10 點時每 5 分鐘 +1，滿 10 點停止自動回復
+      if (state.mana >= MAX_MANA) {
+        state.lastManaTickAt = now;
+      } else {
+        if (!state.lastManaTickAt) state.lastManaTickAt = now;
+        const elapsed = now - state.lastManaTickAt;
+        if (elapsed >= MANA_REGEN_MS) {
+          const ticks = Math.floor(elapsed / MANA_REGEN_MS);
+          const before = state.mana;
+          state.mana = Math.min(MAX_MANA, state.mana + ticks);
+          state.lastManaTickAt += ticks * MANA_REGEN_MS;
+          if (state.mana >= MAX_MANA) {
+            state.lastManaTickAt = now;
+          }
+          if (state.mana > before) {
+            changed = true;
+            if (!silent) addLog(`魔法鍋的魔力自動回復了 ${state.mana - before} 點（目前 ${state.mana}/${MAX_MANA}）。`);
+          }
+        }
+      }
+
+      // 窗台擺放物品後的延遲來訪判定（不要一放上去就立刻出現）
+      if (
+        state.window.placedItemId &&
+        !state.window.visitorId &&
+        state.window.attractCheckAt > 0 &&
+        now >= state.window.attractCheckAt
+      ) {
+        const placedId = state.window.placedItemId;
+        const pendingId = state.window.pendingVisitorId;
+
+        state.window.attractCheckAt = 0;
+        state.window.pendingVisitorId = null;
+
+        if (state.window.lureSquirrel && !state.squirrel.active) {
+          spawnSquirrel(`被「${ITEMS[placedId]?.name || "窗台物品"}」的香氣引來`, silent);
+        }
+        state.window.lureSquirrel = false;
+        if (Math.random() < 0.5 || state.window.guaranteed) {
+          const visitor = (pendingId && CREATURES.find(c => c.id === pendingId)) || pickVisitor(placedId);
+          state.window.guaranteed = false;
+          if (Array.isArray(visitor.likes) && visitor.likes.includes(placedId)) {
+            const lf = state.likesFound[visitor.id] || (state.likesFound[visitor.id] = []);
+            if (!lf.includes(placedId)) lf.push(placedId);
+          }
+
+          if (!state.metCreatures.includes(visitor.id)) {
+            state.metCreatures.push(visitor.id);
+          }
+
+          const maxAff = getMaxAffinity(visitor);
+          const beforeAff = state.affinity[visitor.id] || 0;
+          const afterAppear = Math.min(maxAff, beforeAff + 1);
+          state.affinity[visitor.id] = afterAppear;
+
+          state.window.visitorId = visitor.id;
+          state.window.stayUntil = now + WINDOW_STAY_MS;
+          state.window.interacted = false;
+          changed = true;
+
+          if (!silent) {
+            const msg = `「${visitor.name}」循著「${ITEMS[placedId]?.name || "窗台物品"}」的氣息前來作客了（好感 ${afterAppear}/${maxAff}）！`;
+            addLog(msg);
+            showToast(`${visitor.name} 來作客了！`);
+          }
+        } else {
+          // 物品留在窗台不自動收回，過一陣子重新判定一次
+          state.window.rolls = 1;
+          state.window.attractCheckAt = 0;
+          state.window.pendingVisitorId = null;
+          changed = true;
+          if (!silent) addLog(`「${ITEMS[placedId]?.name || "物品"}」靜靜擺在窗台，卻沒有任何訪客前來。你可以收回寶箱，再放一次或改放別的。`);
+        }
+      }
+
+      // 窗台生物停留 3 分鐘到期
+      if (state.window.visitorId && state.window.stayUntil > 0 && now >= state.window.stayUntil) {
+        const gone = CREATURES.find(c => c.id === state.window.visitorId);
+        const takenName = ITEMS[state.window.placedItemId]?.name || "物品";
+        state.window.visitorId = null;
+        state.window.placedItemId = null;
+        state.window.attractCheckAt = 0;
+        state.window.pendingVisitorId = null;
+        state.window.stayUntil = 0;
+        state.window.interacted = false;
+        changed = true;
+        if (gone && !silent) {
+          addLog(`${gone.name} 在窗台待了一會兒，開心地帶著「${takenName}」回到森林裡去了。`);
+        }
+      }
+
+      // 工坊夥伴：好感度達標的生物會不請自來，停留約 3 分鐘
+      if (state.partner && state.partner.id) {
+        if (now >= state.partner.until) {
+          const gone = CREATURES.find(c => c.id === state.partner.id);
+          endPartner(now);
+          changed = true;
+          if (gone && !silent) addLog(`${gone.name} 離開工坊，回到森林裡去了。`);
+        }
+      } else if (!state.nextPartnerCheckAt) {
+        state.nextPartnerCheckAt = now + randomBetween(2 * 60 * 1000, 6 * 60 * 1000);
+      } else if (now >= state.nextPartnerCheckAt) {
+        const eligible = CREATURES.filter(c => isHelperEligible(c));
+        if (eligible.length > 0 && Math.random() < 0.6) {
+          const c = pickRandom(eligible);
+          state.partner = { id: c.id, until: now + PARTNER_STAY_MS, uses: 0 };
+          if (!silent) { addLog(`${c.name} 來到工坊串門子了。`); showToast(`${c.name} 來工坊幫忙了！`); }
+        } else {
+          state.nextPartnerCheckAt = now + randomBetween(2 * 60 * 1000, 6 * 60 * 1000);
+        }
+        changed = true;
+      }
+
+      // 風旅小飛鼠：隨機路過，或被窗台點心引誘
+      if (state.squirrel.active) {
+        if (now >= state.squirrel.until) {
+          state.squirrel = { active: false, until: 0, offers: [], reason: "" };
+          state.nextSquirrelAt = now + randomBetween(10 * 60 * 1000, 20 * 60 * 1000);
+          changed = true;
+          if (!silent) addLog("風旅小飛鼠背起行囊離開了。");
+        }
+      } else if (!state.nextSquirrelAt) {
+        state.nextSquirrelAt = now + randomBetween(8 * 60 * 1000, 16 * 60 * 1000);
+      } else if (now >= state.nextSquirrelAt) {
+        if (Math.random() < 0.5) spawnSquirrel("森林路過", silent);
+        else state.nextSquirrelAt = now + randomBetween(8 * 60 * 1000, 16 * 60 * 1000);
+        changed = true;
+      }
+
+      // 任務卷軸：有空缺（少於 3 個）時每 3~10 分鐘補滿
+      if (!Array.isArray(state.quests)) state.quests = [];
+      if (state.quests.length < QUEST_TARGET_COUNT) {
+        if (!state.nextQuestRefillAt) {
+          state.nextQuestRefillAt = now + randomBetween(QUEST_REFILL_MIN_MS, QUEST_REFILL_MAX_MS);
+        }
+        if (now >= state.nextQuestRefillAt) {
+          while (state.quests.length < QUEST_TARGET_COUNT) {
+            state.quests.push(makeQuest(state.quests));
+          }
+          state.nextQuestRefillAt = now + randomBetween(QUEST_REFILL_MIN_MS, QUEST_REFILL_MAX_MS);
+          changed = true;
+          if (!silent) addLog(`任務卷軸補上了新的委託。`);
+        }
+      } else {
+        state.nextQuestRefillAt = 0;
+      }
+
+      if (changed && !silent) {
+        saveToStorage(true);
+      }
+    }
+
+    function saveToStorage(silent = false) {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        if (!silent) showToast("已儲存工坊進度！");
+      } catch (e) {
+        if (!silent) showToast("存檔失敗，請檢查瀏覽器空間。");
+      }
+    }
+
+    function manualSave() {
+      syncTimers(Date.now(), true);
+      saveToStorage(false);
+      addLog("手動儲存了工坊進度。");
+    }
+
+    function hydrateState(parsed) {
+      const def = createDefaultState();
+      const merged = {
+        ...def,
+        ...parsed,
+        window: { ...def.window, ...(parsed.window || {}) },
+        affinity: { ...def.affinity, ...(parsed.affinity || {}) },
+        inventory: { ...(parsed.inventory || {}) },
+        metCreatures: Array.isArray(parsed.metCreatures) ? parsed.metCreatures.slice() : [],
+        discoveredItems: Array.isArray(parsed.discoveredItems) ? parsed.discoveredItems.slice() : def.discoveredItems.slice(),
+        quests: Array.isArray(parsed.quests) ? parsed.quests : def.quests,
+        cauldronSelection: Array.isArray(parsed.cauldronSelection) ? parsed.cauldronSelection.slice(0, 3) : [],
+        lastCauldronResult: parsed.lastCauldronResult || null,
+        knownRecipes: Array.isArray(parsed.knownRecipes) ? parsed.knownRecipes.slice() : [],
+        recipeHints: parsed.recipeHints && typeof parsed.recipeHints === "object" ? parsed.recipeHints : {},
+        triedFails: Array.isArray(parsed.triedFails) ? parsed.triedFails.slice() : [],
+        partner: parsed.partner && parsed.partner.id ? parsed.partner : { id: null, until: 0 },
+        nextPartnerCheckAt: parsed.nextPartnerCheckAt || 0,
+        blessing: parsed.blessing || null,
+        likesFound: parsed.likesFound && typeof parsed.likesFound === "object" ? parsed.likesFound : {},
+        logs: Array.isArray(parsed.logs) ? parsed.logs : []
+      };
+      // 確保已持有的物品也會出現在圖鑑紀錄中
+      Object.keys(merged.inventory).forEach(k => {
+        if (merged.inventory[k] > 0 && ITEMS[k] && !merged.discoveredItems.includes(k)) {
+          merged.discoveredItems.push(k);
+        }
+      });
+      return merged;
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          state = createDefaultState();
+          addLog("歡迎來到森林魔法工坊！先去採集、投入魔法鍋探索，或擺上星星窗台看看吧。");
+          saveToStorage(true);
+          return;
+        }
+        state = hydrateState(JSON.parse(raw));
+        syncTimers(Date.now(), true);
+        addLog("已讀取本地存檔並結算經過時間。");
+        saveToStorage(true);
+      } catch (e) {
+        state = createDefaultState();
+        addLog("存檔資料異常，已建立全新工坊紀錄。");
+      }
+    }
+
+    function resetSave() {
+      if (!window.__resetArmed) {
+        window.__resetArmed = true;
+        showToast("再按一次「重置存檔」，就會清除所有進度");
+        setTimeout(() => { window.__resetArmed = false; }, 5000);
+        return;
+      }
+      window.__resetArmed = false;
+      localStorage.removeItem(SAVE_KEY);
+      state = createDefaultState();
+      addLog("已重置工坊存檔。");
+      saveToStorage(true);
+      renderAll();
+      showToast("已重置存檔");
+    }
+
+    // =========================================================================
+    // 4. 七大互動區行為
+    // =========================================================================
+    function selectZone(zone) {
+      activeZone = zone;
+      document.querySelectorAll(".hub-card").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.zone === zone);
+      });
+      renderZonePanel();
+    }
+
+    // [5] 魔法採集籃
+    function gatherBasket() {
+      const now = Date.now();
+      if (now < state.basketCooldownUntil) {
+        showToast(`採集籃冷卻中（${formatDuration(state.basketCooldownUntil - now)}）`);
+        return;
+      }
+
+      const gotId = pickWeighted(BASKET_POOL);
+      addItem(gotId, 1);
+
+      const extras = [];
+      if (Math.random() < 0.30) {
+        const foodId = Math.random() < 0.5 ? "star_jelly" : "moon_cake";
+        addItem(foodId, 1);
+        extras.push(`食物「${ITEMS[foodId].name} ×1」`);
+      }
+
+      if (Math.random() < 0.12) {
+        state.coins += 1;
+        extras.push("金幣 ×1");
+      }
+
+      state.basketCooldownUntil = now + randomBetween(3 * 60 * 1000, 5 * 60 * 1000);
+      saveToStorage(true);
+
+      const msg = `採集籃帶回「${ITEMS[gotId].name} ×1」${extras.length ? "，額外獲得" + extras.join("、") : ""}。`;
+      addLog(msg);
+      showToast(msg);
+      renderAll();
+    }
+
+    // [3] 奇妙盆栽
+    function gatherPlanter() {
+      const now = Date.now();
+      if (now < state.planterCooldownUntil) {
+        showToast(`奇妙盆栽冷卻中（${formatDuration(state.planterCooldownUntil - now)}）`);
+        return;
+      }
+
+      const gotId = pickWeighted(PLANTER_POOL);
+      addItem(gotId, 1);
+      state.planterCooldownUntil = now + randomBetween(3 * 60 * 1000, 5 * 60 * 1000);
+      saveToStorage(true);
+
+      const msg = `奇妙盆栽長出了「${ITEMS[gotId].name} ×1」！`;
+      addLog(msg);
+      showToast(msg);
+      renderAll();
+    }
+
+    // [4] 魔法鍋：自行點選材料投入探索合成
+    function addMaterialToCauldron(matId) {
+      if (!STARTER_MATERIALS.includes(matId)) return;
+      if (state.cauldronSelection.length >= 3) {
+        showToast("鍋子已經放滿了");
+        return;
+      }
+      const have = state.inventory[matId] || 0;
+      const used = state.cauldronSelection.filter(x => x === matId).length;
+      if (have - used <= 0) {
+        showToast(`${ITEMS[matId].name} 數量不足`);
+        return;
+      }
+      state.cauldronSelection.push(matId);
+      saveToStorage(true);
+      renderZonePanel();
+    }
+
+    function removeCauldronSlot(index) {
+      if (index < 0 || index >= state.cauldronSelection.length) return;
+      state.cauldronSelection.splice(index, 1);
+      saveToStorage(true);
+      renderZonePanel();
+    }
+
+    function clearCauldronSlots() {
+      state.cauldronSelection = [];
+      saveToStorage(true);
+      renderZonePanel();
+    }
+
+    function brewInCauldron() {
+      syncTimers(Date.now(), true);
+      const sel = state.cauldronSelection.slice();
+      const freeBrew = state.blessing === "free";
+      if (!freeBrew && state.mana < 1) { showToast("魔力不足，無法使用魔法鍋"); return; }
+      if (sel.length < 2 || sel.length > 3) { showToast("鍋子裡的材料還不夠"); return; }
+
+      const need = {};
+      sel.forEach(x => { need[x] = (need[x] || 0) + 1; });
+      if (Object.keys(need).some(k => (state.inventory[k] || 0) < need[k])) {
+        state.cauldronSelection = [];
+        saveToStorage(true);
+        renderZonePanel();
+        showToast("材料不足，已清空鍋子");
+        return;
+      }
+
+      const partner = getActivePartner(Date.now());
+      const bless = state.blessing;
+      let outputQty = 1;
+      let refundedMat = null;
+      let helperCreature = null;
+      if (bless === "double") outputQty = 2;
+      else if (bless === "save") refundedMat = pickRandom(sel);
+      else if (partner) {
+        helperCreature = partner;
+        if (Math.random() < 0.5) outputQty = 2;
+        else refundedMat = pickRandom(sel);
+      }
+      if (bless === "free") {
+        state.blessingUses = (state.blessingUses || 3) - 1;
+        if (state.blessingUses <= 0) state.blessing = null;
+      } else if (bless && bless !== "visitor") {
+        state.blessing = null;
+      }
+      if (partner) {
+        state.partner.uses = (state.partner.uses || 0) + 1;
+        if (state.partner.uses >= 3) endPartner(Date.now());
+      }
+
+      sel.forEach(x => consumeItem(x, 1));
+      if (refundedMat) addItem(refundedMat, 1);
+
+      if (!freeBrew) {
+        const wasFull = state.mana >= MAX_MANA;
+        state.mana = Math.max(0, state.mana - 1);
+        if (wasFull && state.mana < MAX_MANA) state.lastManaTickAt = Date.now();
+      }
+
+      const recipe = findRecipe(sel);
+      const isSuccess = Boolean(recipe);
+      const outId = recipe ? recipe.output : "burnt_failure";
+      addItem(outId, outputQty);
+      state.cauldronSelection = [];
+
+      let bannerText;
+      if (isSuccess) {
+        bannerText = `製作出 ${ITEMS[outId].name} ×${outputQty}`;
+        if (!state.knownRecipes.includes(outId)) {
+          state.knownRecipes.push(outId);
+          bannerText += "（發現新配方，已記入魔法書！）";
+        }
+      } else {
+        const hint = failHint(sel);
+        bannerText = `${hint}得到焦黑的失敗品 ×${outputQty}`;
+        const key = recipeKey(sel);
+        if (!state.triedFails.some(f => f.key === key)) {
+          state.triedFails.push({ key, mats: sel.slice().sort(), hint });
+          if (state.triedFails.length > 40) state.triedFails.shift();
+        }
+      }
+
+      if (helperCreature && outputQty === 2) {
+        bannerText += `（${helperCreature.name} 前來協助，產出 2 個！）`;
+      } else if (helperCreature && refundedMat) {
+        bannerText += `（${helperCreature.name} 前來協助，省下 1 份「${ITEMS[refundedMat].name}」！）`;
+      }
+
+      state.lastCauldronResult = { success: isSuccess, text: bannerText };
+      saveToStorage(true);
+      addLog(`魔法鍋：${bannerText}`);
+      showToast(bannerText);
+      renderAll();
+    }
+
+    // [1] 星星窗台：放物品後先等待一小段時間再判定是否吸引生物停留 3 分鐘；出現 +1，互動 +1（單次共 +2）
+    function placeOnWindow(itemId) {
+      const now = Date.now();
+      syncTimers(now, true);
+
+      if (state.window.visitorId) {
+        showToast("窗台上還有訪客正在作客喔！");
+        return;
+      }
+      if (state.window.placedItemId) {
+        showToast("窗台上已經擺著物品，正在等待林間動靜喔！");
+        return;
+      }
+      if (itemId === "coin") {
+        if (state.coins < 1) { showToast("金幣不足"); return; }
+        state.coins -= 1;
+      } else if (!consumeItem(itemId, 1)) {
+        showToast("寶箱中沒有這個物品");
+        return;
+      }
+      if (state.blessing === "visitor") { state.window.guaranteed = true; state.blessing = null; }
+      else { state.window.guaranteed = false; }
+
+      const candidate = pickVisitor(itemId);
+
+      state.window.placedItemId = itemId;
+      state.window.attractCheckAt = now + randomBetween(WINDOW_ATTRACT_MIN_MS, WINDOW_ATTRACT_MAX_MS);
+      state.window.pendingVisitorId = candidate.id;
+      state.window.visitorId = null;
+      state.window.stayUntil = 0;
+      state.window.interacted = false;
+      state.window.noVisitorMsg = "";
+      state.window.recallAt = now + WINDOW_STAY_MS;
+      state.window.rolls = 0;
+      state.window.lureSquirrel = itemId !== "coin" && !state.squirrel.active && Math.random() < (ITEMS[itemId].cat === "food" ? 0.3 : 0.12);
+
+      saveToStorage(true);
+      const msg = `將「${ITEMS[itemId].name}」擺上星星窗台，靜靜等待林間訪客靠近...`;
+      addLog(msg);
+      showToast(`已擺上「${ITEMS[itemId].name}」，等待訪客中...`);
+      renderAll();
+    }
+
+    function recallWindowItem() {
+      syncTimers(Date.now(), true);
+      const id = state.window.placedItemId;
+      if (!id || state.window.visitorId) { showToast("現在不能收回物品"); return; }
+      if (id === "coin") state.coins += 1; else addItem(id, 1);
+      Object.assign(state.window, { placedItemId: null, attractCheckAt: 0, pendingVisitorId: null, stayUntil: 0, interacted: false, recallAt: 0, noVisitorMsg: "" });
+      saveToStorage(true);
+      addLog(`將「${ITEMS[id].name}」從窗台收回寶箱。`);
+      renderAll();
+    }
+
+    function interactWithVisitor() {
+      const now = Date.now();
+      syncTimers(now, true);
+      const vid = state.window.visitorId;
+      if (!vid || now >= state.window.stayUntil) {
+        showToast("窗台上目前沒有訪客");
+        return;
+      }
+      if (state.window.interacted) {
+        showToast("這次作客已經互動過囉");
+        return;
+      }
+
+      const creature = CREATURES.find(c => c.id === vid);
+      const maxAff = getMaxAffinity(creature);
+      const before = state.affinity[creature.id] || 0;
+      const after = Math.min(maxAff, before + 1);
+      state.affinity[creature.id] = after;
+      state.window.interacted = true;
+
+      let giftText = "";
+      if (Math.random() < 0.30) {
+        const giftId = pickRandom(creature.giftPool);
+        addItem(giftId, 1);
+        giftText = `，${creature.name} 留下了「${ITEMS[giftId].name} ×1」`;
+      }
+      if (after >= getHelperThreshold(creature) && Math.random() < 0.5) {
+        giftText += revealRecipeClue(creature);
+      }
+      if (creature.id === "gold_marten" && after >= getHelperThreshold(creature) && Math.random() < 0.5) {
+        addItem("dream_lily", 1);
+        giftText += `，還回贈了「${ITEMS.dream_lily.name} ×1」`;
+      }
+
+      saveToStorage(true);
+      const msg = `與「${creature.name}」互動，好感度提升（${after}/${maxAff}）${giftText}。`;
+      addLog(msg);
+      showToast(`${creature.name} 好感度提升（${after}/${maxAff}）`);
+      renderAll();
+    }
+
+    // [6] 任務卷軸
+    function turnInQuest(questUid) {
+      const idx = state.quests.findIndex(q => q.uid === questUid);
+      if (idx === -1) return;
+      const q = state.quests[idx];
+
+      if ((state.inventory[q.reqItem] || 0) < q.reqCount) {
+        showToast(`還缺少 ${ITEMS[q.reqItem].name}`);
+        return;
+      }
+
+      consumeItem(q.reqItem, q.reqCount);
+      state.quests.splice(idx, 1);
+
+      let rewardMsg = "";
+      if (q.rewardType === "coin") {
+        state.coins += q.rewardCoins || 1;
+        if (!state.discoveredItems.includes("coin")) state.discoveredItems.push("coin");
+        rewardMsg = `獲得金幣 +${q.rewardCoins || 1}`;
+      } else if (q.rewardType === "material") {
+        const mId = q.rewardMatId || "forest_dew";
+        const n = q.rewardCount || 1;
+        addItem(mId, n);
+        rewardMsg = `獲得「${ITEMS[mId].name} ×${n}」`;
+      } else {
+        const fId = q.rewardFoodId || "star_jelly";
+        addItem(fId, 1);
+        rewardMsg = `獲得「${ITEMS[fId].name} ×1」`;
+      }
+
+      if (state.quests.length < QUEST_TARGET_COUNT && (!state.nextQuestRefillAt || state.nextQuestRefillAt <= Date.now())) {
+        state.nextQuestRefillAt = Date.now() + randomBetween(QUEST_REFILL_MIN_MS, QUEST_REFILL_MAX_MS);
+      }
+
+      saveToStorage(true);
+      const msg = `完成「${q.title}」，${rewardMsg}！`;
+      addLog(msg);
+      showToast(msg);
+      renderAll();
+    }
+
+    function rerollQuests() {
+      const now = Date.now();
+      if (now < state.questRerollCooldownUntil) {
+        showToast(`卷軸整理中，請稍候（${formatDuration(state.questRerollCooldownUntil - now)}）`);
+        return;
+      }
+
+      state.quests = makeQuestSet();
+      state.questRerollCooldownUntil = now + QUEST_REROLL_CD_MS;
+      state.nextQuestRefillAt = now + randomBetween(QUEST_REFILL_MIN_MS, QUEST_REFILL_MAX_MS);
+
+      saveToStorage(true);
+      addLog("更新了任務卷軸上的委託。");
+      showToast("已更新任務卷軸");
+      renderAll();
+    }
+
+    // [7] 寶箱
+    function eatFood(itemId) {
+      const item = ITEMS[itemId];
+      if (!item || item.cat !== "food") return;
+      const b = FOOD_BLESSINGS[itemId] || "save";
+      if (b !== "clue" && state.blessing) { showToast("身上已經有祝福了，先用掉它吧"); return; }
+      if (!consumeItem(itemId, 1)) return;
+      let msg;
+      if (b === "clue") {
+        const c = revealRecipeClue(null);
+        msg = c ? `品嚐「${item.name}」，隱約想起了什麼${c.replace("，並悄悄透露", "")}` : `品嚐「${item.name}」，味道很棒，但沒有想起什麼。`;
+      } else {
+        state.blessing = b;
+        if (b === "free") state.blessingUses = 3;
+        msg = `品嚐「${item.name}」，${BLESS_TEXT[b]}。`;
+      }
+      saveToStorage(true);
+      addLog(msg);
+      showToast(msg);
+      renderAll();
+    }
+
+    function spendCoinForMana() {
+      if (state.coins < 1) {
+        showToast("金幣不足");
+        return;
+      }
+      if (state.mana >= MAX_MANA_OVERFLOW) {
+        showToast("魔力已經滿溢了！");
+        return;
+      }
+      const before = state.mana;
+      state.coins -= 1;
+      state.mana = Math.min(MAX_MANA_OVERFLOW, state.mana + 10);
+      state.lastManaTickAt = Date.now();
+      saveToStorage(true);
+      const msg = `使用 1 枚金幣，魔力恢復 +${state.mana - before}（${state.mana}/${MAX_MANA}）！`;
+      addLog(msg);
+      showToast(msg);
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. 畫面渲染
+    // =========================================================================
+    function renderTopbar(now) {
+      document.getElementById("ui-coins").textContent = state.coins;
+      document.getElementById("ui-mana").textContent = `${state.mana} / ${MAX_MANA}`;
+
+      const timerEl = document.getElementById("ui-mana-timer");
+      if (state.mana >= MAX_MANA) {
+        timerEl.textContent = "（已滿·停止自動回復）";
+      } else {
+        const remain = Math.max(0, MANA_REGEN_MS - (now - (state.lastManaTickAt || now)));
+        timerEl.textContent = `（自動 +1：${formatDuration(remain)}）`;
+      }
+    }
+
+    function renderHubBadges(now) {
+      const wBadge = document.getElementById("badge-window");
+      const wMeta = document.getElementById("meta-window");
+      if (state.window.visitorId) {
+        const c = CREATURES.find(x => x.id === state.window.visitorId);
+        wBadge.textContent = "作客中";
+        wBadge.className = "badge gold";
+        wMeta.textContent = `${c ? c.name : "訪客"} 作客中`;
+      } else if (state.window.placedItemId) {
+        const it = ITEMS[state.window.placedItemId];
+        wBadge.textContent = "等待中";
+        wBadge.className = "badge";
+        wMeta.textContent = `${it ? it.name : "物品"} 靜靜等待著`;
+      } else {
+        wBadge.textContent = "空置";
+        wBadge.className = "badge";
+        wMeta.textContent = "擺放物品等待訪客";
+      }
+
+      const pBadge = document.getElementById("badge-planter");
+      const pMeta = document.getElementById("meta-planter");
+      if (now < state.planterCooldownUntil) {
+        pBadge.textContent = "生長中";
+        pBadge.className = "badge warn";
+        pMeta.textContent = `剩餘 ${formatDuration(state.planterCooldownUntil - now)}`;
+      } else {
+        pBadge.textContent = "可採收";
+        pBadge.className = "badge";
+        pMeta.textContent = "採收森林花草與素材";
+      }
+
+      document.getElementById("badge-cauldron").textContent = `魔力 ${state.mana}/${MAX_MANA}`;
+      document.getElementById("meta-cauldron").textContent = "投入材料製作";
+
+      const bBadge = document.getElementById("badge-basket");
+      const bMeta = document.getElementById("meta-basket");
+      if (now < state.basketCooldownUntil) {
+        bBadge.textContent = "休息中";
+        bBadge.className = "badge warn";
+        bMeta.textContent = `剩餘 ${formatDuration(state.basketCooldownUntil - now)}`;
+      } else {
+        bBadge.textContent = "可採集";
+        bBadge.className = "badge";
+        bMeta.textContent = "外出採集森林素材";
+      }
+
+      document.getElementById("badge-scroll").textContent = `${state.quests.length} 委託`;
+      document.getElementById("meta-scroll").textContent = "接下委託賺取報酬";
+
+      const kinds = Object.values(state.inventory).filter(v => v > 0).length;
+      document.getElementById("badge-chest").textContent = `${kinds} 種`;
+    }
+
+    function renderZonePanel() {
+      const now = Date.now();
+      const panel = document.getElementById("zone-panel");
+
+      if (activeZone === "window") {
+        const vId = state.window.visitorId;
+        const visitor = vId ? CREATURES.find(c => c.id === vId) : null;
+        const placedItem = state.window.placedItemId ? ITEMS[state.window.placedItemId] : null;
+        const isWaiting = Boolean(placedItem && !visitor);
+        const canRecall = isWaiting && (now >= (state.window.recallAt || 0) || (state.window.rolls || 0) >= 1);
+        const windowHeaderBadgeText = placedItem
+          ? `已放置${placedItem.name}`
+          : "空蕩蕩的窗台";
+
+        const placeableEntries = Object.entries(state.inventory)
+          .filter(([id, cnt]) => cnt > 0 && ITEMS[id] && ITEMS[id].placeable);
+
+        let visitorBlock = "";
+        if (visitor) {
+          const maxAff = getMaxAffinity(visitor);
+          const aff = state.affinity[visitor.id] || 0;
+          const pct = Math.min(100, Math.round((aff / maxAff) * 100));
+
+          visitorBlock = `
+            <div class="card" style="border-color: var(--accent-2); margin-bottom: 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <span class="badge gold">${"★".repeat(visitor.rarity)} 稀有</span>
+                  <h3 style="display:inline-block; margin-left:8px;">${visitor.name} 正在窗台作客！</h3>
+                </div>
+                <span class="badge">作客中</span>
+              </div>
+              <p class="hint" style="margin-top:6px;">
+                窗台擺放：<strong>${placedItem ? placedItem.name : ""}</strong>
+              </p>
+              <div style="font-size:0.88rem;">
+                好感度：<strong>${heartText(visitor)}</strong>
+                <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+              </div>
+              <div style="margin-top:10px;">
+                <button class="primary" onclick="interactWithVisitor()" ${state.window.interacted ? "disabled" : ""}>
+                  ${state.window.interacted ? "這次作客已互動過" : "與牠互動"}
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (isWaiting) {
+          visitorBlock = `
+            <div class="card" style="margin-bottom: 14px;">
+              <h3>窗台等待訪客中</h3>
+              <p class="hint" style="margin:0;">
+                ${(state.window.rolls || 0) >= 1 ? `林間靜悄悄的，「${placedItem.name}」沒有引來任何訪客。你可以收回寶箱，再放一次或改放別的。` : (state.window.rolls || 0) > 0 ? `林間暫時沒有動靜…「${placedItem.name}」的氣息還在飄散，再等等看吧。` : `「${placedItem.name}」的氣息正慢慢散入林間，也許有誰會循著香氣前來…`}${canRecall ? `<br><button style="margin-top:10px;" onclick="recallWindowItem()">可收回寶箱</button>` : ""}
+              </p>
+            </div>
+          `;
+        } else {
+          visitorBlock = `
+            <div class="card" style="margin-bottom: 14px;">
+              <h3>窗台目前空空的</h3>
+              <p class="hint" style="margin:0;">
+                ${state.window.noVisitorMsg || "挑選一份點心、藥水或物品擺上星星窗台，看看會吸引誰來作客。"}
+              </p>
+            </div>
+          `;
+        }
+
+        const listHtml = placeableEntries.length === 0
+          ? `<p class="hint">目前沒有可擺放的物品，先去魔法鍋探索合成看看吧。</p>`
+          : placeableEntries.map(([id, cnt]) => `
+              <div class="item-row">
+                <div>
+                  <strong>${ITEMS[id].name}</strong> ×${cnt}
+                  <div class="hint" style="margin:0;">${ITEMS[id].desc}</div>
+                </div>
+                <button class="primary" onclick="placeOnWindow('${id}')" ${(visitor || isWaiting) ? "disabled" : ""}>放上窗台</button>
+              </div>
+            `).join("");
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>1. 星星窗台</h2>
+            <span class="badge">${windowHeaderBadgeText}</span>
+          </div>
+          ${visitorBlock}
+          <div class="card">
+            <h4>可擺放物品</h4>
+            ${state.coins > 0 ? `<div class="item-row"><div><strong>金幣</strong> ×${state.coins}<div class="hint" style="margin:0;">閃亮亮的金幣，也許會引來特別的訪客。</div></div><button class="primary" onclick="placeOnWindow('coin')" ${(visitor || isWaiting) ? "disabled" : ""}>放上窗台</button></div>` : ""}${listHtml}
+          </div>
+        `;
+      }
+
+      else if (activeZone === "book") {
+        const allBookItems = Object.keys(ITEMS).concat("coin");
+        const half = Math.ceil(allBookItems.length / 2);
+        const itemLeft = allBookItems.slice(0, half);
+        const itemRight = allBookItems.slice(half);
+
+        const pages = [
+          {
+            title: "第一頁：工坊物品圖鑑",
+            leftTitle: "物品紀錄（上）",
+            leftEntries: itemLeft.map(id => {
+              const seen = state.discoveredItems.includes(id) || (id === "coin" && state.coins > 0);
+              if (!seen) {
+                return `<div class="book-entry blank">（？？？）</div>`;
+              }
+              return `<div class="book-entry"><strong>${ITEMS[id].name}</strong>：${ITEMS[id].desc}</div>`;
+            }).join(""),
+            rightTitle: "物品紀錄（下）",
+            rightEntries: itemRight.map(id => {
+              const seen = state.discoveredItems.includes(id) || (id === "coin" && state.coins > 0);
+              if (!seen) {
+                return `<div class="book-entry blank">（？？？）</div>`;
+              }
+              return `<div class="book-entry"><strong>${ITEMS[id].name}</strong>：${ITEMS[id].desc}</div>`;
+            }).join("")
+          },
+          {
+            title: "第二頁：森林生物圖鑑",
+            leftTitle: "已遇見的生物",
+            leftEntries: CREATURES.map(c => {
+              const met = state.metCreatures.includes(c.id);
+              if (!met) {
+                return `<div class="book-entry blank">（？？？）</div>`;
+              }
+              return `
+                <div class="book-entry">
+                  <strong>${c.name}</strong>（${"★".repeat(c.rarity)}）— 好感 <strong>${heartText(c)}</strong><br>
+                  <span style="color:#695437;">${c.bio}</span>
+                </div>
+              `;
+            }).join(""),
+            rightTitle: "工坊筆記",
+            rightEntries: `
+              <div class="book-entry">
+                <strong>探索手札</strong>：圖鑑只會記下實際收集或遇見的內容，其餘保持空白。
+              </div>
+              <div class="book-entry">
+                <strong>魔力提示</strong>：魔力會隨時間慢慢回復，也可以使用金幣一次回滿。
+              </div>
+            `
+          },
+          {
+            title: "第三頁：配方手札",
+            leftTitle: "已知與線索",
+            leftEntries: RECIPES.map(r => {
+              if (state.knownRecipes.includes(r.output)) {
+                return `<div class="book-entry"><strong>${ITEMS[r.output].name}</strong>：${r.mats.map(m => ITEMS[m].name).join(" + ")}</div>`;
+              }
+              const got = state.recipeHints[r.output];
+              if (got && got.length) {
+                return `<div class="book-entry blank">${ITEMS[r.output].name}：需要 ${got.map(m => ITEMS[m].name).join("、")} 還有…？</div>`;
+              }
+              return `<div class="book-entry blank">（尚未發現的配方）</div>`;
+            }).join(""),
+            rightTitle: "失敗紀錄與生物喜好",
+            rightEntries: (state.triedFails.length === 0
+              ? `<div class="book-entry blank">（還沒有失敗紀錄）</div>`
+              : state.triedFails.map(f => `<div class="book-entry">${f.mats.map(m => ITEMS[m].name).join(" + ")}<br><span style="color:#695437;">${f.hint}</span></div>`).join("")) + CREATURES.filter(c => (state.likesFound[c.id] || []).length).map(c => `<div class="book-entry"><strong>${c.name}</strong><br>牠似乎很喜歡：${state.likesFound[c.id].map(i => ITEMS[i].name).join("、")}</div>`).join("")
+          }
+        ];
+
+        const idx = ((state.bookPageIndex % pages.length) + pages.length) % pages.length;
+        const p = pages[idx];
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>2. 魔法書</h2>
+            <span class="badge">${p.title}</span>
+          </div>
+          <div class="book-nav">
+            <button onclick="turnBookPage(-1)">← 上一頁</button>
+            <span class="hint" style="margin:0;">第 ${idx + 1} / ${pages.length} 頁</span>
+            <button onclick="turnBookPage(1)">下一頁 →</button>
+          </div>
+          <div class="book-spread">
+            <div class="book-page">
+              <h3>${p.leftTitle}</h3>
+              ${p.leftEntries}
+            </div>
+            <div class="book-page">
+              <h3>${p.rightTitle}</h3>
+              ${p.rightEntries}
+            </div>
+          </div>
+        `;
+      }
+
+      else if (activeZone === "planter") {
+        const ready = now >= state.planterCooldownUntil;
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>3. 奇妙盆栽</h2>
+            <span class="badge ${ready ? "" : "warn"}">${ready ? "可採收" : "冷卻 " + formatDuration(state.planterCooldownUntil - now)}</span>
+          </div>
+          <p class="hint">照料奇妙盆栽，採收各式魔法花草，偶爾會長出稀有的花。</p>
+          <div class="card">
+            <h3>奇妙盆栽</h3>
+            <p class="hint">${ready ? "盆栽裡已經長出新芽，可以採收了。" : "盆栽正在吸收魔力成長中。"}</p>
+            <button class="primary" onclick="gatherPlanter()" ${ready ? "" : "disabled"}>
+              ${ready ? "採收盆栽" : "冷卻中（" + formatDuration(state.planterCooldownUntil - now) + "）"}
+            </button>
+          </div>
+        `;
+      }
+
+      else if (activeZone === "cauldron") {
+        const sel = state.cauldronSelection;
+        const slotHtml = Array.from({ length: Math.max(2, Math.min(3, sel.length + 1)) }, (_, i) => i).map(i => {
+          const label = sel[i] ? ITEMS[sel[i]].name + " ✕" : "空位";
+          return `<button class="slot-chip ${sel[i] ? "filled" : ""}" onclick="${sel[i] ? "removeCauldronSlot(" + i + ")" : ""}">${label}</button>`;
+        }).join("");
+
+        const resultHtml = state.lastCauldronResult
+          ? `<div class="result-banner ${state.lastCauldronResult.success ? "" : "fail"}">${state.lastCauldronResult.text}</div>`
+          : "";
+
+        const matButtonsHtml = STARTER_MATERIALS.filter(id => (state.inventory[id] || 0) > 0).map(matId => {
+          const have = state.inventory[matId] || 0;
+          const used = sel.filter(x => x === matId).length;
+          const avail = Math.max(0, have - used);
+          return `
+            <div class="card">
+              <h4>${ITEMS[matId].name}</h4>
+              <div class="hint" style="margin-bottom:8px;">持有：<strong>${avail}</strong></div>
+              <button class="primary" onclick="addMaterialToCauldron('${matId}')" ${avail <= 0 || sel.length >= 3 ? "disabled" : ""}>
+                投入魔法鍋
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        const canBrew = (state.mana >= 1 || state.blessing === "free") && sel.length >= 2;
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>5. 魔法鍋</h2>
+            <span class="badge">魔力 ${state.mana} / ${MAX_MANA}</span>
+          </div>
+          <p class="hint">把手邊的材料放進鍋裡，看看會變出什麼吧。結果會記在魔法書裡。</p>
+          ${state.blessing ? `<div class="result-banner">身上的祝福：${BLESS_TEXT[state.blessing]}${state.blessing === "free" ? `（還剩 ${state.blessingUses || 3} 次）` : ""}</div>` : ""}
+          ${resultHtml}
+          <div class="card" style="margin-bottom: 14px;">
+            <h4>目前投入鍋中的材料</h4>
+            <div class="slot-row">${slotHtml}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="primary" onclick="brewInCauldron()" ${canBrew ? "" : "disabled"}>
+                ${(state.mana < 1 && state.blessing !== "free") ? "魔力不足" : "開始合成"}
+              </button>
+              <button onclick="clearCauldronSlots()" ${sel.length === 0 ? "disabled" : ""}>清空鍋子</button>
+            </div>
+          </div>
+          <div class="grid-2">${matButtonsHtml}</div>${matButtonsHtml ? "" : `<p class="hint">手邊沒有可用的材料，去森林找找吧。</p>`}
+        `;
+      }
+
+      else if (activeZone === "basket") {
+        const ready = now >= state.basketCooldownUntil;
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>4. 魔法採集籃</h2>
+            <span class="badge ${ready ? "" : "warn"}">${ready ? "可採集" : "冷卻 " + formatDuration(state.basketCooldownUntil - now)}</span>
+          </div>
+          <p class="hint">提著採集籃走進森林，帶回隨機材料與驚喜。</p>
+          <div class="card">
+            <h3>魔法採集籃</h3>
+            <p class="hint">${ready ? "採集籃已準備好，可以出發了。" : "採集籃正在休息中。"}</p>
+            <button class="primary" onclick="gatherBasket()" ${ready ? "" : "disabled"}>
+              ${ready ? "點擊採集" : "冷卻中（" + formatDuration(state.basketCooldownUntil - now) + "）"}
+            </button>
+          </div>
+        `;
+      }
+
+      else if (activeZone === "scroll") {
+        const rerollReady = now >= state.questRerollCooldownUntil;
+
+        const qHtml = state.quests.length === 0
+          ? `<div class="card"><p class="hint" style="margin:0;">目前沒有委託，稍後再來看看吧。</p></div>`
+          : state.quests.map(q => {
+              const have = state.inventory[q.reqItem] || 0;
+              const ok = have >= q.reqCount;
+              const rewardText = q.rewardType === "coin"
+                ? `+${q.rewardCoins || 1} 金幣`
+                : q.rewardType === "material"
+                  ? `${ITEMS[q.rewardMatId || "forest_dew"].name} ×${q.rewardCount || 1}`
+                  : `${ITEMS[q.rewardFoodId || "star_jelly"].name} ×1`;
+
+              return `
+                <div class="card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <h3>${q.title}</h3>
+                    <span class="badge gold">${rewardText}</span>
+                  </div>
+                  <div style="font-size:0.88rem; margin:6px 0 10px;">
+                    需求：<strong>${ITEMS[q.reqItem].name} ×${q.reqCount}</strong>
+                    （持有：<span style="color:${ok ? "var(--accent)" : "var(--danger)"}">${have}</span>）
+                  </div>
+                  <button class="primary" onclick="turnInQuest('${q.uid}')" ${ok ? "" : "disabled"}>
+                    ${ok ? "交付委託" : "物品不足"}
+                  </button>
+                </div>
+              `;
+            }).join("");
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>6. 任務卷軸</h2>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+            <p class="hint" style="margin:0;">接下委託賺取報酬。</p>
+            <button onclick="rerollQuests()" ${rerollReady ? "" : "disabled"}>
+              ${rerollReady ? "更新／放棄" : "冷卻中（" + formatDuration(state.questRerollCooldownUntil - now) + "）"}
+            </button>
+          </div>
+          <div class="grid-2">${qHtml}</div>
+        `;
+      }
+
+      else if (activeZone === "squirrel") {
+        const sq = state.squirrel;
+        const held = Object.keys(state.inventory).filter(id => state.inventory[id] > 0 && ITEMS[id] && id !== "dream_lily");
+        const offersHtml = sq.offers.map(o => {
+          const need = o.special ? 2 : 1;
+          const pays = held.filter(id => state.inventory[id] >= need && id !== o.itemId);
+          return `<div class="card" style="margin-bottom:10px;">
+            <h4>${ITEMS[o.itemId].name} ×1${o.special ? " ✨" : ""}</h4>
+            <div class="hint" style="margin-bottom:8px;">想換：${o.special ? "2 份同種物品" : "1 件任意物品"}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">${pays.map(id => `<button onclick="tradeSquirrel('${o.uid}','${id}')">用${ITEMS[id].name}換</button>`).join("") || `<span class="hint">暫無合適的物品</span>`}</div>
+          </div>`;
+        }).join("") || `<p class="hint">小飛鼠的行囊已經換完了，牠正準備啟程。</p>`;
+        panel.innerHTML = `
+          <div class="panel-head"><h2>8. 飛鼠來訪</h2><span class="badge gold">限時</span></div>
+          <p class="hint">風旅小飛鼠（${sq.reason}）帶來了行囊，看看有沒有喜歡的？</p>
+          ${offersHtml}
+        `;
+      }
+
+      else if (activeZone === "chest") {
+        const entries = Object.entries(state.inventory).filter(([, cnt]) => cnt > 0);
+        const rowsHtml = entries.length === 0
+          ? `<p class="hint">寶箱目前空空如也。</p>`
+          : entries.map(([id, cnt]) => {
+              const item = ITEMS[id];
+              if (!item) return "";
+              const actionBtn = item.cat === "food"
+                ? `<button class="primary" onclick="eatFood('${id}')">品嚐</button>`
+                : "";
+              return `
+                <div class="item-row">
+                  <div>
+                    <strong>${item.name}</strong> ×${cnt}
+                    <div class="hint" style="margin:0;">${item.desc}</div>
+                  </div>
+                  ${actionBtn}
+                </div>
+              `;
+            }).join("");
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>7. 寶箱</h2>
+            <span class="badge">魔力 ${state.mana}/${MAX_MANA} · 金幣 ${state.coins}</span>
+          </div>
+          <div class="card" style="margin-bottom: 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <h4 style="margin:0;">金幣恢復魔力</h4>
+              <div class="hint" style="margin:0;">用金幣換取一份魔力補給。</div>
+            </div>
+            <button class="gold" onclick="spendCoinForMana()" ${state.coins >= 1 && state.mana < MAX_MANA_OVERFLOW ? "" : "disabled"}>
+              使用金幣補充魔力
+            </button>
+          </div>
+          <div class="card">
+            <h4>持有物品</h4>
+            ${rowsHtml}
+          </div>
+        `;
+      }
+    }
+
+    function turnBookPage(delta) {
+      state.bookPageIndex = (state.bookPageIndex || 0) + delta;
+      saveToStorage(true);
+      renderZonePanel();
+    }
+
+    function renderHelperSummary() {
+      const box = document.getElementById("helper-summary");
+      const p = getActivePartner(Date.now());
+      box.innerHTML = p
+        ? `<div class="item-row"><span>${p.name}（${"★".repeat(p.rarity)}）</span><span class="badge gold">前來幫忙</span></div><div class="hint" style="margin:6px 0 0;">${p.name} 正在工坊裡，接下來幾次製作都會得到牠的幫助。</div>`
+        : `<div class="hint" style="margin:0;">目前沒有夥伴在工坊裡。與牠們建立深厚情誼後，牠們會不請自來。</div>`;
+    }
+
+    function renderLogs() {
+      const el = document.getElementById("event-log");
+      if (!state.logs || state.logs.length === 0) {
+        el.innerHTML = `<div class="hint">尚無事件紀錄。</div>`;
+        return;
+      }
+      el.innerHTML = state.logs.map(entry =>
+        `<div class="log-entry"><span class="log-time">[${entry.time}]</span>${entry.text}</div>`
+      ).join("");
+    }
+
+    function renderAll() {
+      const now = Date.now();
+      document.getElementById("hub-squirrel").style.display = state.squirrel.active ? "" : "none";
+      if (!state.squirrel.active && activeZone === "squirrel") selectZone("window");
+      renderTopbar(now);
+      renderHubBadges(now);
+      renderZonePanel();
+      renderHelperSummary();
+      renderLogs();
+    }
+
+    // =========================================================================
+    // 6. 啟動與每秒同步
+    // =========================================================================
+    loadFromStorage();
+    renderAll();
+    updateCover();
+
+    setInterval(() => {
+      syncTimers(Date.now(), false);
+      renderAll();
+    }, 1000);
+  </script>
+</body>
+</html>
